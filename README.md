@@ -1,26 +1,19 @@
 # go-model
 
-Go equivalent of [python-model](https://github.com/HenriBlacksmith/python-model): HTTP API with stdlib `net/http`, GORM for persistence.
+Go equivalent of [python-model](https://github.com/HenriBlacksmith/python-model), using `net/http` and GORM with PostgreSQL.
 
 ## Layout
 
-- `cmd/go-model` : binary entrypoint (server setup, `ADDR` env var, default `:8080`)
-- `internal/api` : HTTP routes and handlers (`GET /health` for now)
-- `tools` : separate module pinning golangci-lint v2 via the [tools pattern](https://github.com/golang/go/wiki/Modules#how-can-i-track-tool-dependencies-for-a-module)
+- `cmd/go-model`: server entrypoint
+- `internal/api`: HTTP routes and handlers
+- `internal/core`: user model, service, and repository port
+- `internal/adapters/database`: PostgreSQL/GORM adapter and schema migration
+- `tools`: separate module pinning golangci-lint v2
 
-## Makefile
+## Running
 
-`fmt`, `lint`, `test`, `build`, `run`, `tools`
+Set `DATABASE_URL` to a PostgreSQL DSN and run `make run`. The server listens on `:8080` by default; `ADDR` changes the listen address. `API_BASE_URL` controls absolute pagination links and defaults to `http://localhost:8080`. The schema is migrated at startup.
 
-## CI
+The API provides `GET /health` and `GET /api/v1/health`, plus user create, retrieve, list, update, and delete routes under `/api/v1/users`. User reads and writes are currently unauthenticated, as requested; authentication is not yet ported from the Python app. Usernames are unique and must contain 2–100 lowercase letters or underscores, starting and ending with a letter. Listing requires a positive `page`; `page_size` defaults to 10 and is capped at 100.
 
-golangci-lint + `go test ./...` on push main and PRs.
-
-## Roadmap (parity with python-model)
-
-- Users CRUD with GORM + Postgres
-- Auth via Ory Hydra (JWT validation)
-- Audit logging middleware, correlation ID
-- SSE user-events route
-- ETag conditional requests
-- k6 performance tests
+User retrieval and listing support `ETag` / `If-None-Match` conditional requests. The Makefile provides `fmt`, `lint`, `test`, `build`, `run`, and `tools` targets.

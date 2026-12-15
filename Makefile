@@ -4,7 +4,7 @@ fmt:
 	gofmt -w .
 
 lint:
-	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint run
+	go tool -modfile=tools/go.mod golangci-lint run
 
 test:
 	go test ./...
