@@ -16,7 +16,7 @@ const testReleaseID = "0.0.1"
 
 func TestHealthLiveness(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, "http://localhost", testReleaseID)
+	handler := New(repository, repository, repository, "http://localhost", testReleaseID)
 
 	for _, path := range []string{"/health", "/api/v1/health?check_type=liveness"} {
 		response := httptest.NewRecorder()
@@ -42,7 +42,7 @@ func TestHealthLiveness(t *testing.T) {
 
 func TestHealthReadiness(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, "http://localhost", testReleaseID)
+	handler := New(repository, repository, repository, "http://localhost", testReleaseID)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health?check_type=readiness", nil))
 
@@ -63,7 +63,7 @@ func TestHealthReadiness(t *testing.T) {
 
 func TestHealthReadinessFailsWhenDatabaseIsUnavailable(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, unavailableHealthChecker{}, "http://localhost", testReleaseID)
+	handler := New(repository, unavailableHealthChecker{}, repository, "http://localhost", testReleaseID)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health?check_type=readiness", nil))
 
@@ -84,7 +84,7 @@ func TestHealthReadinessFailsWhenDatabaseIsUnavailable(t *testing.T) {
 
 func TestHealthRejectsInvalidCheckType(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, "http://localhost", testReleaseID)
+	handler := New(repository, repository, repository, "http://localhost", testReleaseID)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health?check_type=other", nil))
 

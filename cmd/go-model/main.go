@@ -50,10 +50,10 @@ func main() {
 		}
 	}()
 
-	repository := database.NewUserRepository(db)
+	repository := database.NewUserRepository(db, dsn)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.New(repository, repository, baseURL, releaseID),
+		Handler:           api.New(repository, repository, repository, baseURL, releaseID),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

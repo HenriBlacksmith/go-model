@@ -11,8 +11,8 @@ import (
 	"github.com/HenriBlacksmith/go-model/internal/core/users"
 )
 
-// New returns the root HTTP handler with the health and user routes mounted.
-func New(repository ports.UserRepository, healthChecker ports.HealthChecker, baseURL, releaseID string) http.Handler {
+// New returns the root HTTP handler with health, user, and user-event routes mounted.
+func New(repository ports.UserRepository, healthChecker ports.HealthChecker, eventSource ports.UserEventSource, baseURL, releaseID string) http.Handler {
 	mux := http.NewServeMux()
 	healthHandler := handlers.NewHealthHandler(healthChecker, releaseID)
 	mux.Handle("GET /health", healthHandler)
@@ -24,9 +24,11 @@ func New(repository ports.UserRepository, healthChecker ports.HealthChecker, bas
 	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetUser)
 	mux.HandleFunc("PUT /api/v1/users/{id}", userHandler.UpdateUser)
 	mux.HandleFunc("DELETE /api/v1/users/{id}", userHandler.DeleteUser)
+	mux.Handle("GET /api/v1/user-events", handlers.NewUserEventsHandler(eventSource))
 	mux.HandleFunc("/api/v1/health", handlers.MethodNotAllowedHandler("GET, HEAD"))
 	mux.HandleFunc("/api/v1/users", handlers.MethodNotAllowedHandler("GET, HEAD, POST"))
 	mux.HandleFunc("/api/v1/users/{id}", handlers.MethodNotAllowedHandler("GET, HEAD, PUT, DELETE"))
+	mux.HandleFunc("/api/v1/user-events", handlers.MethodNotAllowedHandler("GET, HEAD"))
 	mux.HandleFunc("/health", handlers.MethodNotAllowedHandler("GET, HEAD"))
 	mux.HandleFunc("/", handlers.NotFoundHandler)
 

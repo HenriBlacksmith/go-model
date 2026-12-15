@@ -30,6 +30,12 @@ func (r *memoryRepository) CheckHealth(context.Context) error {
 	return nil
 }
 
+func (r *memoryRepository) SubscribeUserEvents(context.Context) (<-chan coreModels.UserEvent, error) {
+	events := make(chan coreModels.UserEvent)
+	close(events)
+	return events, nil
+}
+
 func (r *memoryRepository) CreateUser(_ context.Context, user coreModels.User) (coreModels.User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -104,7 +110,7 @@ func (r *memoryRepository) DeleteUser(_ context.Context, id uuid.UUID) error {
 
 func TestUserRoutes(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, "http://example.test", "0.0.1")
+	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
 
 	create := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(`{"username":"alice"}`))
 	createResponse := httptest.NewRecorder()
@@ -178,7 +184,7 @@ func TestUserRoutes(t *testing.T) {
 
 func TestUserRequestValidationAndConflict(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, "http://example.test", "0.0.1")
+	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
 
 	for _, body := range []string{
 		`{"username":"AlicE"}`,
@@ -227,7 +233,7 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 
 func TestUnknownRouteAndMethodUseProblemResponses(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, "http://example.test", "0.0.1")
+	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
 
 	for _, testCase := range []struct {
 		method, path, title string
@@ -249,5 +255,19 @@ func TestUnknownRouteAndMethodUseProblemResponses(t *testing.T) {
 		if problem.Title != testCase.title || problem.Status != testCase.status || problem.Instance != testCase.path {
 			t.Errorf("unexpected problem response: %+v", problem)
 		}
+	}
+}
+
+func TestUserEventsRoute(t *testing.T) {
+	repository := newMemoryRepository()
+	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/user-events", nil))
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if got := response.Header().Get("Content-Type"); got != "text/event-stream" {
+		t.Fatalf("content type = %q, want text/event-stream", got)
 	}
 }
