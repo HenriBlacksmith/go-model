@@ -3,6 +3,7 @@ module github.com/HenriBlacksmith/go-model
 go 1.27
 
 require (
+	github.com/goccy/go-yaml v1.19.2
 	github.com/jackc/pgx/v5 v5.5.5
 	gorm.io/driver/postgres v1.5.11
 	gorm.io/gorm v1.30.0

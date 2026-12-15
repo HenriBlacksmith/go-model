@@ -14,7 +14,7 @@ Go equivalent of [python-model](https://github.com/HenriBlacksmith/python-model)
 
 ## Running
 
-Set `DATABASE_URL` to a PostgreSQL DSN and run `make run`. The server listens on `:8080` by default; `ADDR` changes the listen address. `API_BASE_URL` controls absolute pagination links and defaults to `http://localhost:8080`. `RELEASE_ID` defaults to `0.0.1`. The schema is migrated at startup.
+Run `make run` to start the server using `config.yaml`. `CONFIG_FILE_PATH` selects another YAML settings file. Existing environment variables override the corresponding YAML values: `ADDR`, `DATABASE_URL`, `API_BASE_URL`, and `RELEASE_ID`. The config includes API defaults, PostgreSQL pool settings, authentication metadata, and audit settings; authentication metadata is loaded but auth enforcement is not yet ported. The schema is migrated at startup.
 
 The API provides `GET /health` and `GET /api/v1/health`; both accept `check_type=liveness` (the default) or `check_type=readiness`. Readiness pings PostgreSQL and returns 503 when unavailable; schema version reporting is omitted. User create, retrieve, list, update, and delete routes are under `/api/v1/users`. User reads and writes are currently unauthenticated, as requested; authentication is not yet ported from the Python app. Usernames are unique and must contain 2–100 lowercase letters or underscores, starting and ending with a letter. Listing requires a positive `page`; `page_size` defaults to 10 and is capped at 100.
 

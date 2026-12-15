@@ -3,12 +3,13 @@ package database
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
-func OpenPostgres(ctx context.Context, dsn string) (*gorm.DB, error) {
+func OpenPostgres(ctx context.Context, dsn string, poolSize, poolRecycle int) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{TranslateError: true})
 	if err != nil {
 		return nil, fmt.Errorf("open postgres database: %w", err)
@@ -18,6 +19,9 @@ func OpenPostgres(ctx context.Context, dsn string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("get postgres connection pool: %w", err)
 	}
+	sqlDB.SetMaxOpenConns(poolSize)
+	sqlDB.SetMaxIdleConns(poolSize)
+	sqlDB.SetConnMaxLifetime(time.Duration(poolRecycle) * time.Second)
 	if err := sqlDB.PingContext(ctx); err != nil {
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("ping postgres database: %w", err)
