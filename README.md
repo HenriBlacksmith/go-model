@@ -19,3 +19,5 @@ Set `DATABASE_URL` to a PostgreSQL DSN and run `make run`. The server listens on
 The API provides `GET /health` and `GET /api/v1/health`, plus user create, retrieve, list, update, and delete routes under `/api/v1/users`. User reads and writes are currently unauthenticated, as requested; authentication is not yet ported from the Python app. Usernames are unique and must contain 2–100 lowercase letters or underscores, starting and ending with a letter. Listing requires a positive `page`; `page_size` defaults to 10 and is capped at 100.
 
 User retrieval and listing support `ETag` / `If-None-Match` conditional requests. The Makefile provides `fmt`, `lint`, `test`, `build`, `run`, and `tools` targets.
+
+HTTP requests receive an `X-Correlation-ID` header; incoming IDs are propagated and missing IDs are generated. HTTP audit events are written as structured JSON to stdout, excluding `/api/v1/health`.

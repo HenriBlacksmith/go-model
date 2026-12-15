@@ -4,15 +4,19 @@ import (
 	"context"
 	"errors"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
 
 	"github.com/HenriBlacksmith/go-model/internal/adapters/database"
 	"github.com/HenriBlacksmith/go-model/internal/api"
+	"github.com/HenriBlacksmith/go-model/internal/api/middlewares"
 )
 
 func main() {
+	slog.SetDefault(middlewares.NewAuditLogger(os.Stdout))
+
 	addr := os.Getenv("ADDR")
 	if addr == "" {
 		addr = ":8080"

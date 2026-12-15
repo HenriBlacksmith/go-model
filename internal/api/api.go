@@ -2,17 +2,17 @@
 package api
 
 import (
+	"log/slog"
 	"net/http"
-	"strings"
 
 	"github.com/HenriBlacksmith/go-model/internal/api/handlers"
+	"github.com/HenriBlacksmith/go-model/internal/api/middlewares"
 	"github.com/HenriBlacksmith/go-model/internal/core/ports"
 	"github.com/HenriBlacksmith/go-model/internal/core/users"
 )
 
 // New returns the root HTTP handler with the health and user routes mounted.
 func New(repository ports.UserRepository, baseURL string) http.Handler {
-	baseURL = strings.TrimRight(baseURL, "/")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handlers.HealthHandler)
 	mux.HandleFunc("GET /api/v1/health", handlers.HealthHandler)
@@ -23,5 +23,7 @@ func New(repository ports.UserRepository, baseURL string) http.Handler {
 	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetUser)
 	mux.HandleFunc("PUT /api/v1/users/{id}", userHandler.UpdateUser)
 	mux.HandleFunc("DELETE /api/v1/users/{id}", userHandler.DeleteUser)
-	return mux
+
+	audited := middlewares.AuditLogging(mux, slog.Default(), "/api/v1/health")
+	return middlewares.CorrelationID(audited)
 }
