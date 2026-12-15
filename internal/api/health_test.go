@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/HenriBlacksmith/go-model/internal/api/models"
 )
 
 func TestHealthHandler(t *testing.T) {
@@ -25,7 +27,7 @@ func TestHealthHandler(t *testing.T) {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
 
-	var body healthResponse
+	var body models.HealthResponse
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatalf("invalid json: %v", err)
 	}

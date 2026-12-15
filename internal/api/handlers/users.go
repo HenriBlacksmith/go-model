@@ -1,4 +1,4 @@
-package api
+package handlers
 
 import (
 	"context"
@@ -28,7 +28,7 @@ const (
 
 var usernamePattern = regexp.MustCompile(`^[a-z][a-z_]*[a-z]$`)
 
-type userService interface {
+type UsersService interface {
 	Create(ctx context.Context, username string) (coreModels.User, error)
 	Get(ctx context.Context, id uuid.UUID) (coreModels.User, error)
 	List(ctx context.Context, page, pageSize int) ([]coreModels.User, int64, error)
@@ -36,12 +36,16 @@ type userService interface {
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
-type userHandler struct {
-	users   userService
+type UsersHandler struct {
+	users   UsersService
 	baseURL string
 }
 
-func (h userHandler) createUser(w http.ResponseWriter, r *http.Request) {
+func NewUsersHandler(userService UsersService, baseURL string) *UsersHandler {
+	return &UsersHandler{users: userService, baseURL: strings.TrimRight(baseURL, "/")}
+}
+
+func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	request, ok := decodeUserRequest(w, r)
 	if !ok {
 		return
@@ -54,7 +58,7 @@ func (h userHandler) createUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, toUserResponse(user))
 }
 
-func (h userHandler) getUser(w http.ResponseWriter, r *http.Request) {
+func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseUserID(w, r)
 	if !ok {
 		return
@@ -68,7 +72,7 @@ func (h userHandler) getUser(w http.ResponseWriter, r *http.Request) {
 	writeConditionalJSON(w, r, http.StatusOK, response)
 }
 
-func (h userHandler) listUsers(w http.ResponseWriter, r *http.Request) {
+func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	page, err := parsePositiveQuery(r, "page", 0)
 	if err != nil {
 		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", err.Error())
@@ -104,7 +108,7 @@ func (h userHandler) listUsers(w http.ResponseWriter, r *http.Request) {
 	writeConditionalJSON(w, r, http.StatusOK, response)
 }
 
-func (h userHandler) updateUser(w http.ResponseWriter, r *http.Request) {
+func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseUserID(w, r)
 	if !ok {
 		return
@@ -121,7 +125,7 @@ func (h userHandler) updateUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, toUserResponse(user))
 }
 
-func (h userHandler) deleteUser(w http.ResponseWriter, r *http.Request) {
+func (h *UsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseUserID(w, r)
 	if !ok {
 		return
@@ -133,7 +137,7 @@ func (h userHandler) deleteUser(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h userHandler) writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
+func (h *UsersHandler) writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, users.ErrUserNotFound):
 		writeProblem(w, r, http.StatusNotFound, "Not Found", err.Error())
@@ -190,7 +194,7 @@ func parsePositiveQuery(r *http.Request, key string, fallback int) (int, error) 
 	return parsed, nil
 }
 
-func (h userHandler) buildPaginationLinks(r *http.Request, page, pageSize int, total int64) apiModels.PaginationLinks {
+func (h *UsersHandler) buildPaginationLinks(r *http.Request, page, pageSize int, total int64) apiModels.PaginationLinks {
 	lastPage := int64(1)
 	if total > 0 {
 		lastPage = (total-1)/int64(pageSize) + 1
