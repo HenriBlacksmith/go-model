@@ -1,4 +1,4 @@
-.PHONY: fmt lint test build tools
+.PHONY: fmt lint test build run tools
 
 fmt:
 	gofmt -w .
@@ -10,7 +10,10 @@ test:
 	go test ./...
 
 build:
-	go build ./...
+	go build -o go-model ./cmd/go-model
+
+run:
+	go run ./cmd/go-model
 
 tools:
 	cd tools && go mod tidy
