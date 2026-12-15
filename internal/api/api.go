@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/HenriBlacksmith/go-model/internal/api/handlers"
 	"github.com/HenriBlacksmith/go-model/internal/core/ports"
 	"github.com/HenriBlacksmith/go-model/internal/core/users"
 )
@@ -13,17 +14,14 @@ import (
 func New(repository ports.UserRepository, baseURL string) http.Handler {
 	baseURL = strings.TrimRight(baseURL, "/")
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("GET /api/v1/health", healthHandler)
+	mux.HandleFunc("GET /health", handlers.HealthHandler)
+	mux.HandleFunc("GET /api/v1/health", handlers.HealthHandler)
 
-	handler := userHandler{
-		users:   users.NewService(repository),
-		baseURL: baseURL,
-	}
-	mux.HandleFunc("POST /api/v1/users", handler.createUser)
-	mux.HandleFunc("GET /api/v1/users", handler.listUsers)
-	mux.HandleFunc("GET /api/v1/users/{id}", handler.getUser)
-	mux.HandleFunc("PUT /api/v1/users/{id}", handler.updateUser)
-	mux.HandleFunc("DELETE /api/v1/users/{id}", handler.deleteUser)
+	userHandler := handlers.NewUsersHandler(users.NewService(repository), baseURL)
+	mux.HandleFunc("POST /api/v1/users", userHandler.CreateUser)
+	mux.HandleFunc("GET /api/v1/users", userHandler.ListUsers)
+	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetUser)
+	mux.HandleFunc("PUT /api/v1/users/{id}", userHandler.UpdateUser)
+	mux.HandleFunc("DELETE /api/v1/users/{id}", userHandler.DeleteUser)
 	return mux
 }
