@@ -1,0 +1,18 @@
+server:
+  address: ":8080"
+  release_id: "0.0.1"
+api:
+  base_url: "http://localhost:8080"
+  default_page_size: 10
+auth:
+  issuer: "http://127.0.0.1:4444/"
+  jwks_url: "http://127.0.0.1:4444/.well-known/jwks.json"
+  scope_claim: "scp"
+database:
+  url: "postgres://localhost:5432/postgres"
+  pool_size: 10
+  pool_recycle: 30
+audit:
+  enabled: true
+  exclude_paths:
+    - "/api/v1/health"

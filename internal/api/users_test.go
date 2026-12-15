@@ -110,7 +110,7 @@ func (r *memoryRepository) DeleteUser(_ context.Context, id uuid.UUID) error {
 
 func TestUserRoutes(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
+	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
 
 	create := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(`{"username":"alice"}`))
 	createResponse := httptest.NewRecorder()
@@ -152,6 +152,9 @@ func TestUserRoutes(t *testing.T) {
 	if listResponse.Code != http.StatusOK || listed.Total != 1 || len(listed.Data) != 1 {
 		t.Fatalf("unexpected list response: status=%d body=%+v", listResponse.Code, listed)
 	}
+	if listed.PageSize != 10 {
+		t.Fatalf("default page size = %d, want 10", listed.PageSize)
+	}
 	if listed.Links.Self != "http://example.test/api/v1/users?page=1&page_size=10" {
 		t.Fatalf("self link = %q", listed.Links.Self)
 	}
@@ -182,9 +185,26 @@ func TestUserRoutes(t *testing.T) {
 	}
 }
 
+func TestUserListUsesConfiguredDefaultPageSize(t *testing.T) {
+	repository := newMemoryRepository()
+	settings := newTestSettings("http://example.test", "0.0.1")
+	settings.DefaultPageSize = 3
+	handler := New(repository, repository, repository, settings)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/users?page=1", nil))
+
+	var listed apiModels.PaginatedResponse[apiModels.UserResponse]
+	if err := json.NewDecoder(response.Body).Decode(&listed); err != nil {
+		t.Fatalf("decode user list: %v", err)
+	}
+	if listed.PageSize != 3 {
+		t.Fatalf("default page size = %d, want 3", listed.PageSize)
+	}
+}
+
 func TestUserRequestValidationAndConflict(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
+	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
 
 	for _, body := range []string{
 		`{"username":"AlicE"}`,
@@ -233,7 +253,7 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 
 func TestUnknownRouteAndMethodUseProblemResponses(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
+	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
 
 	for _, testCase := range []struct {
 		method, path, title string
@@ -260,7 +280,7 @@ func TestUnknownRouteAndMethodUseProblemResponses(t *testing.T) {
 
 func TestUserEventsRoute(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, "http://example.test", "0.0.1")
+	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/user-events", nil))
 

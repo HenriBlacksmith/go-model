@@ -11,14 +11,22 @@ import (
 	"github.com/HenriBlacksmith/go-model/internal/core/users"
 )
 
+type Settings struct {
+	BaseURL           string
+	DefaultPageSize   int
+	ReleaseID         string
+	AuditEnabled      bool
+	AuditExcludePaths []string
+}
+
 // New returns the root HTTP handler with health, user, and user-event routes mounted.
-func New(repository ports.UserRepository, healthChecker ports.HealthChecker, eventSource ports.UserEventSource, baseURL, releaseID string) http.Handler {
+func New(repository ports.UserRepository, healthChecker ports.HealthChecker, eventSource ports.UserEventSource, settings Settings) http.Handler {
 	mux := http.NewServeMux()
-	healthHandler := handlers.NewHealthHandler(healthChecker, releaseID)
+	healthHandler := handlers.NewHealthHandler(healthChecker, settings.ReleaseID)
 	mux.Handle("GET /health", healthHandler)
 	mux.Handle("GET /api/v1/health", healthHandler)
 
-	userHandler := handlers.NewUsersHandler(users.NewService(repository), baseURL)
+	userHandler := handlers.NewUsersHandler(users.NewService(repository), settings.BaseURL, settings.DefaultPageSize)
 	mux.HandleFunc("POST /api/v1/users", userHandler.CreateUser)
 	mux.HandleFunc("GET /api/v1/users", userHandler.ListUsers)
 	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetUser)
@@ -32,7 +40,10 @@ func New(repository ports.UserRepository, healthChecker ports.HealthChecker, eve
 	mux.HandleFunc("/health", handlers.MethodNotAllowedHandler("GET, HEAD"))
 	mux.HandleFunc("/", handlers.NotFoundHandler)
 
-	audited := middlewares.AuditLogging(mux, slog.Default(), "/api/v1/health")
-	errorHandled := middlewares.ErrorHandling(audited, slog.Default())
+	var next http.Handler = mux
+	if settings.AuditEnabled {
+		next = middlewares.AuditLogging(mux, slog.Default(), settings.AuditExcludePaths...)
+	}
+	errorHandled := middlewares.ErrorHandling(next, slog.Default())
 	return middlewares.CorrelationID(errorHandled)
 }

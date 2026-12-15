@@ -21,9 +21,8 @@ import (
 )
 
 const (
-	defaultPageSize = 10
-	maxPageSize     = 100
-	maxRequestSize  = 1 << 20
+	maxPageSize    = 100
+	maxRequestSize = 1 << 20
 )
 
 var usernamePattern = regexp.MustCompile(`^[a-z][a-z_]*[a-z]$`)
@@ -37,12 +36,17 @@ type UsersService interface {
 }
 
 type UsersHandler struct {
-	users   UsersService
-	baseURL string
+	users           UsersService
+	baseURL         string
+	defaultPageSize int
 }
 
-func NewUsersHandler(userService UsersService, baseURL string) *UsersHandler {
-	return &UsersHandler{users: userService, baseURL: strings.TrimRight(baseURL, "/")}
+func NewUsersHandler(userService UsersService, baseURL string, defaultPageSize int) *UsersHandler {
+	return &UsersHandler{
+		users:           userService,
+		baseURL:         strings.TrimRight(baseURL, "/"),
+		defaultPageSize: defaultPageSize,
+	}
 }
 
 func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
@@ -78,7 +82,7 @@ func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 		writeValidationProblem(w, r, "#/page", err.Error())
 		return
 	}
-	pageSize, err := parsePositiveQuery(r, "page_size", defaultPageSize)
+	pageSize, err := parsePositiveQuery(r, "page_size", h.defaultPageSize)
 	if err != nil || pageSize > maxPageSize {
 		writeValidationProblem(w, r, "#/page_size", fmt.Sprintf("page_size must be between 1 and %d", maxPageSize))
 		return
