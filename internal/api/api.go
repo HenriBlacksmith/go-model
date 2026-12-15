@@ -12,10 +12,11 @@ import (
 )
 
 // New returns the root HTTP handler with the health and user routes mounted.
-func New(repository ports.UserRepository, baseURL string) http.Handler {
+func New(repository ports.UserRepository, healthChecker ports.HealthChecker, baseURL, releaseID string) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", handlers.HealthHandler)
-	mux.HandleFunc("GET /api/v1/health", handlers.HealthHandler)
+	healthHandler := handlers.NewHealthHandler(healthChecker, releaseID)
+	mux.Handle("GET /health", healthHandler)
+	mux.Handle("GET /api/v1/health", healthHandler)
 
 	userHandler := handlers.NewUsersHandler(users.NewService(repository), baseURL)
 	mux.HandleFunc("POST /api/v1/users", userHandler.CreateUser)
@@ -23,7 +24,13 @@ func New(repository ports.UserRepository, baseURL string) http.Handler {
 	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetUser)
 	mux.HandleFunc("PUT /api/v1/users/{id}", userHandler.UpdateUser)
 	mux.HandleFunc("DELETE /api/v1/users/{id}", userHandler.DeleteUser)
+	mux.HandleFunc("/api/v1/health", handlers.MethodNotAllowedHandler("GET, HEAD"))
+	mux.HandleFunc("/api/v1/users", handlers.MethodNotAllowedHandler("GET, HEAD, POST"))
+	mux.HandleFunc("/api/v1/users/{id}", handlers.MethodNotAllowedHandler("GET, HEAD, PUT, DELETE"))
+	mux.HandleFunc("/health", handlers.MethodNotAllowedHandler("GET, HEAD"))
+	mux.HandleFunc("/", handlers.NotFoundHandler)
 
 	audited := middlewares.AuditLogging(mux, slog.Default(), "/api/v1/health")
-	return middlewares.CorrelationID(audited)
+	errorHandled := middlewares.ErrorHandling(audited, slog.Default())
+	return middlewares.CorrelationID(errorHandled)
 }

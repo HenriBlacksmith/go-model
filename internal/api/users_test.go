@@ -26,6 +26,10 @@ func newMemoryRepository() *memoryRepository {
 	return &memoryRepository{users: make(map[uuid.UUID]coreModels.User)}
 }
 
+func (r *memoryRepository) CheckHealth(context.Context) error {
+	return nil
+}
+
 func (r *memoryRepository) CreateUser(_ context.Context, user coreModels.User) (coreModels.User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -100,7 +104,7 @@ func (r *memoryRepository) DeleteUser(_ context.Context, id uuid.UUID) error {
 
 func TestUserRoutes(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, "http://example.test")
+	handler := New(repository, repository, "http://example.test", "0.0.1")
 
 	create := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(`{"username":"alice"}`))
 	createResponse := httptest.NewRecorder()
@@ -174,7 +178,7 @@ func TestUserRoutes(t *testing.T) {
 
 func TestUserRequestValidationAndConflict(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, "http://example.test")
+	handler := New(repository, repository, "http://example.test", "0.0.1")
 
 	for _, body := range []string{
 		`{"username":"AlicE"}`,
@@ -184,7 +188,7 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 		request := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(body))
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
-		if response.Code != http.StatusBadRequest {
+		if response.Code != http.StatusBadRequest || response.Header().Get("Content-Type") != "application/problem+json" {
 			t.Errorf("POST body %s status = %d, want %d", body, response.Code, http.StatusBadRequest)
 		}
 		var problem apiModels.ProblemResponse
@@ -192,7 +196,10 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 			t.Errorf("decode problem response: %v", err)
 			continue
 		}
-		if problem.Type != "about:blank" || problem.Status != http.StatusBadRequest || problem.Instance != "/api/v1/users" {
+		if problem.Type != "about:blank" ||
+			problem.Status != http.StatusBadRequest ||
+			problem.Instance != "/api/v1/users" ||
+			len(problem.Errors) != 1 {
 			t.Errorf("unexpected problem response: %+v", problem)
 		}
 	}
@@ -215,5 +222,32 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 	handler.ServeHTTP(missingPageResponse, missingPage)
 	if missingPageResponse.Code != http.StatusBadRequest {
 		t.Fatalf("missing page status = %d, want %d", missingPageResponse.Code, http.StatusBadRequest)
+	}
+}
+
+func TestUnknownRouteAndMethodUseProblemResponses(t *testing.T) {
+	repository := newMemoryRepository()
+	handler := New(repository, repository, "http://example.test", "0.0.1")
+
+	for _, testCase := range []struct {
+		method, path, title string
+		status              int
+	}{
+		{method: http.MethodGet, path: "/not-found", title: "Not Found", status: http.StatusNotFound},
+		{method: http.MethodPatch, path: "/api/v1/users", title: "Method Not Allowed", status: http.StatusMethodNotAllowed},
+	} {
+		request := httptest.NewRequest(testCase.method, testCase.path, nil)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != testCase.status || response.Header().Get("Content-Type") != "application/problem+json" {
+			t.Errorf("%s %s response: status=%d content-type=%q", testCase.method, testCase.path, response.Code, response.Header().Get("Content-Type"))
+		}
+		var problem apiModels.ProblemResponse
+		if err := json.NewDecoder(response.Body).Decode(&problem); err != nil {
+			t.Fatalf("decode problem response: %v", err)
+		}
+		if problem.Title != testCase.title || problem.Status != testCase.status || problem.Instance != testCase.path {
+			t.Errorf("unexpected problem response: %+v", problem)
+		}
 	}
 }

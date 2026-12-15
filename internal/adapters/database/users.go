@@ -33,6 +33,18 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 }
 
 var _ ports.UserRepository = (*UserRepository)(nil)
+var _ ports.HealthChecker = (*UserRepository)(nil)
+
+func (r *UserRepository) CheckHealth(ctx context.Context) error {
+	sqlDB, err := r.db.DB()
+	if err != nil {
+		return fmt.Errorf("get database connection pool: %w", err)
+	}
+	if err := sqlDB.PingContext(ctx); err != nil {
+		return fmt.Errorf("ping database: %w", err)
+	}
+	return nil
+}
 
 func (r *UserRepository) CreateUser(ctx context.Context, user models.User) (models.User, error) {
 	record := userRecord{ID: user.ID.String(), Name: user.Name}

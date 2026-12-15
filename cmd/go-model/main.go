@@ -29,6 +29,10 @@ func main() {
 	if baseURL == "" {
 		baseURL = "http://localhost:8080"
 	}
+	releaseID := os.Getenv("RELEASE_ID")
+	if releaseID == "" {
+		releaseID = "0.0.1"
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	db, err := database.OpenPostgres(ctx, dsn)
@@ -46,9 +50,10 @@ func main() {
 		}
 	}()
 
+	repository := database.NewUserRepository(db)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.New(database.NewUserRepository(db), baseURL),
+		Handler:           api.New(repository, repository, baseURL, releaseID),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

@@ -14,10 +14,10 @@ Go equivalent of [python-model](https://github.com/HenriBlacksmith/python-model)
 
 ## Running
 
-Set `DATABASE_URL` to a PostgreSQL DSN and run `make run`. The server listens on `:8080` by default; `ADDR` changes the listen address. `API_BASE_URL` controls absolute pagination links and defaults to `http://localhost:8080`. The schema is migrated at startup.
+Set `DATABASE_URL` to a PostgreSQL DSN and run `make run`. The server listens on `:8080` by default; `ADDR` changes the listen address. `API_BASE_URL` controls absolute pagination links and defaults to `http://localhost:8080`. `RELEASE_ID` defaults to `0.0.1`. The schema is migrated at startup.
 
-The API provides `GET /health` and `GET /api/v1/health`, plus user create, retrieve, list, update, and delete routes under `/api/v1/users`. User reads and writes are currently unauthenticated, as requested; authentication is not yet ported from the Python app. Usernames are unique and must contain 2–100 lowercase letters or underscores, starting and ending with a letter. Listing requires a positive `page`; `page_size` defaults to 10 and is capped at 100.
+The API provides `GET /health` and `GET /api/v1/health`; both accept `check_type=liveness` (the default) or `check_type=readiness`. Readiness pings PostgreSQL and returns 503 when unavailable; schema version reporting is omitted. User create, retrieve, list, update, and delete routes are under `/api/v1/users`. User reads and writes are currently unauthenticated, as requested; authentication is not yet ported from the Python app. Usernames are unique and must contain 2–100 lowercase letters or underscores, starting and ending with a letter. Listing requires a positive `page`; `page_size` defaults to 10 and is capped at 100.
 
-User retrieval and listing support `ETag` / `If-None-Match` conditional requests. The Makefile provides `fmt`, `lint`, `test`, `build`, `run`, and `tools` targets.
+Invalid requests and unmatched routes return `application/problem+json`; unhandled panics are logged and return a generic 500 problem response. User retrieval and listing support `ETag` / `If-None-Match` conditional requests. The Makefile provides `fmt`, `lint`, `test`, `build`, `run`, and `tools` targets.
 
 HTTP requests receive an `X-Correlation-ID` header; incoming IDs are propagated and missing IDs are generated. HTTP audit events are written as structured JSON to stdout, excluding `/api/v1/health`.
