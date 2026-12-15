@@ -5,7 +5,7 @@ Go equivalent of [python-model](https://github.com/HenriBlacksmith/python-model)
 ## Layout
 
 - `cmd/go-model`: server entrypoint
-- `internal/api`: HTTP routes and handlers
+- `internal/api`: HTTP routes, handlers, and request/response models
 - `internal/core`: user model, service, and repository port
 - `internal/adapters/database`: PostgreSQL/GORM adapter and schema migration
 - `tools`: separate module pinning golangci-lint v2
