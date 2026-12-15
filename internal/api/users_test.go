@@ -187,6 +187,14 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 		if response.Code != http.StatusBadRequest {
 			t.Errorf("POST body %s status = %d, want %d", body, response.Code, http.StatusBadRequest)
 		}
+		var problem apiModels.ProblemResponse
+		if err := json.NewDecoder(response.Body).Decode(&problem); err != nil {
+			t.Errorf("decode problem response: %v", err)
+			continue
+		}
+		if problem.Type != "about:blank" || problem.Status != http.StatusBadRequest || problem.Instance != "/api/v1/users" {
+			t.Errorf("unexpected problem response: %+v", problem)
+		}
 	}
 
 	for i := 0; i < 2; i++ {

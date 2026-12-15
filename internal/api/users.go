@@ -41,14 +41,6 @@ type userHandler struct {
 	baseURL string
 }
 
-type problemResponse struct {
-	Type     string `json:"type"`
-	Title    string `json:"title"`
-	Detail   string `json:"detail,omitempty"`
-	Status   int    `json:"status"`
-	Instance string `json:"instance,omitempty"`
-}
-
 func (h userHandler) createUser(w http.ResponseWriter, r *http.Request) {
 	request, ok := decodeUserRequest(w, r)
 	if !ok {
@@ -275,7 +267,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 func writeProblem(w http.ResponseWriter, r *http.Request, status int, title, detail string) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(problemResponse{
+	if err := json.NewEncoder(w).Encode(apiModels.ProblemResponse{
 		Type:     "about:blank",
 		Title:    title,
 		Detail:   detail,
