@@ -8,7 +8,7 @@ import (
 )
 
 func TestHealthHandler(t *testing.T) {
-	srv := httptest.NewServer(New())
+	srv := httptest.NewServer(New(newMemoryRepository(), "http://localhost"))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/health")
