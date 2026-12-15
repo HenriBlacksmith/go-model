@@ -12,25 +12,26 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/HenriBlacksmith/go-model/internal/core/models"
+	apiModels "github.com/HenriBlacksmith/go-model/internal/api/models"
+	coreModels "github.com/HenriBlacksmith/go-model/internal/core/models"
 	"github.com/HenriBlacksmith/go-model/internal/core/users"
 )
 
 type memoryRepository struct {
 	mu    sync.Mutex
-	users map[uuid.UUID]models.User
+	users map[uuid.UUID]coreModels.User
 }
 
 func newMemoryRepository() *memoryRepository {
-	return &memoryRepository{users: make(map[uuid.UUID]models.User)}
+	return &memoryRepository{users: make(map[uuid.UUID]coreModels.User)}
 }
 
-func (r *memoryRepository) CreateUser(_ context.Context, user models.User) (models.User, error) {
+func (r *memoryRepository) CreateUser(_ context.Context, user coreModels.User) (coreModels.User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, current := range r.users {
 		if current.Name == user.Name {
-			return models.User{}, users.ErrUsernameAlreadyInUse
+			return coreModels.User{}, users.ErrUsernameAlreadyInUse
 		}
 	}
 	now := time.Now().UTC()
@@ -39,20 +40,20 @@ func (r *memoryRepository) CreateUser(_ context.Context, user models.User) (mode
 	return user, nil
 }
 
-func (r *memoryRepository) GetUser(_ context.Context, id uuid.UUID) (models.User, error) {
+func (r *memoryRepository) GetUser(_ context.Context, id uuid.UUID) (coreModels.User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	user, ok := r.users[id]
 	if !ok {
-		return models.User{}, users.ErrUserNotFound
+		return coreModels.User{}, users.ErrUserNotFound
 	}
 	return user, nil
 }
 
-func (r *memoryRepository) ListUsers(_ context.Context, page, pageSize int) ([]models.User, int64, error) {
+func (r *memoryRepository) ListUsers(_ context.Context, page, pageSize int) ([]coreModels.User, int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	all := make([]models.User, 0, len(r.users))
+	all := make([]coreModels.User, 0, len(r.users))
 	for _, user := range r.users {
 		all = append(all, user)
 	}
@@ -60,7 +61,7 @@ func (r *memoryRepository) ListUsers(_ context.Context, page, pageSize int) ([]m
 	total := int64(len(all))
 	start := (page - 1) * pageSize
 	if start >= len(all) {
-		return []models.User{}, total, nil
+		return []coreModels.User{}, total, nil
 	}
 	end := start + pageSize
 	if end > len(all) {
@@ -69,16 +70,16 @@ func (r *memoryRepository) ListUsers(_ context.Context, page, pageSize int) ([]m
 	return all[start:end], total, nil
 }
 
-func (r *memoryRepository) UpdateUser(_ context.Context, id uuid.UUID, name string) (models.User, error) {
+func (r *memoryRepository) UpdateUser(_ context.Context, id uuid.UUID, name string) (coreModels.User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	user, ok := r.users[id]
 	if !ok {
-		return models.User{}, users.ErrUserNotFound
+		return coreModels.User{}, users.ErrUserNotFound
 	}
 	for otherID, current := range r.users {
 		if otherID != id && current.Name == name {
-			return models.User{}, users.ErrUsernameAlreadyInUse
+			return coreModels.User{}, users.ErrUsernameAlreadyInUse
 		}
 	}
 	user.Name = name
@@ -107,7 +108,7 @@ func TestUserRoutes(t *testing.T) {
 	if createResponse.Code != http.StatusCreated {
 		t.Fatalf("create status = %d, want %d: %s", createResponse.Code, http.StatusCreated, createResponse.Body)
 	}
-	var created userResponse
+	var created apiModels.UserResponse
 	if err := json.NewDecoder(createResponse.Body).Decode(&created); err != nil {
 		t.Fatalf("decode created user: %v", err)
 	}
@@ -134,7 +135,7 @@ func TestUserRoutes(t *testing.T) {
 	listRequest := httptest.NewRequest(http.MethodGet, "/api/v1/users?page=1", nil)
 	listResponse := httptest.NewRecorder()
 	handler.ServeHTTP(listResponse, listRequest)
-	var listed paginatedResponse
+	var listed apiModels.PaginatedResponse[apiModels.UserResponse]
 	if err := json.NewDecoder(listResponse.Body).Decode(&listed); err != nil {
 		t.Fatalf("decode user list: %v", err)
 	}
@@ -148,7 +149,7 @@ func TestUserRoutes(t *testing.T) {
 	update := httptest.NewRequest(http.MethodPut, "/api/v1/users/"+created.UserID.String(), strings.NewReader(`{"username":"alice_updated"}`))
 	updateResponse := httptest.NewRecorder()
 	handler.ServeHTTP(updateResponse, update)
-	var updated userResponse
+	var updated apiModels.UserResponse
 	if err := json.NewDecoder(updateResponse.Body).Decode(&updated); err != nil {
 		t.Fatalf("decode updated user: %v", err)
 	}
@@ -185,6 +186,14 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 		handler.ServeHTTP(response, request)
 		if response.Code != http.StatusBadRequest {
 			t.Errorf("POST body %s status = %d, want %d", body, response.Code, http.StatusBadRequest)
+		}
+		var problem apiModels.ProblemResponse
+		if err := json.NewDecoder(response.Body).Decode(&problem); err != nil {
+			t.Errorf("decode problem response: %v", err)
+			continue
+		}
+		if problem.Type != "about:blank" || problem.Status != http.StatusBadRequest || problem.Instance != "/api/v1/users" {
+			t.Errorf("unexpected problem response: %+v", problem)
 		}
 	}
 
