@@ -216,11 +216,11 @@ func parsePositiveQuery(r *http.Request, key string, fallback int) (int, error) 
 		if fallback > 0 {
 			return fallback, nil
 		}
-		return 0, fmt.Errorf("%s is required and must be a positive integer.", key)
+		return 0, fmt.Errorf("%s is required and must be a positive integer", key)
 	}
 	parsed, err := strconv.Atoi(value)
 	if err != nil || parsed <= 0 {
-		return 0, fmt.Errorf("%s must be a positive integer.", key)
+		return 0, fmt.Errorf("%s must be a positive integer", key)
 	}
 	return parsed, nil
 }
