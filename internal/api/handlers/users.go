@@ -75,17 +75,17 @@ func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	page, err := parsePositiveQuery(r, "page", 0)
 	if err != nil {
-		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", err.Error())
+		writeValidationProblem(w, r, "#/page", err.Error())
 		return
 	}
 	pageSize, err := parsePositiveQuery(r, "page_size", defaultPageSize)
 	if err != nil || pageSize > maxPageSize {
-		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", fmt.Sprintf("page_size must be between 1 and %d.", maxPageSize))
+		writeValidationProblem(w, r, "#/page_size", fmt.Sprintf("page_size must be between 1 and %d", maxPageSize))
 		return
 	}
 	maxInt := int(^uint(0) >> 1)
 	if page == maxInt || page > maxInt/pageSize {
-		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "page is too large.")
+		writeValidationProblem(w, r, "#/page", "page is too large")
 		return
 	}
 
@@ -140,9 +140,9 @@ func (h *UsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 func (h *UsersHandler) writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, users.ErrUserNotFound):
-		writeProblem(w, r, http.StatusNotFound, "Not Found", err.Error())
+		writeProblem(w, r, http.StatusNotFound, err.Error(), "")
 	case errors.Is(err, users.ErrUsernameAlreadyInUse):
-		writeProblem(w, r, http.StatusConflict, "Conflict", err.Error())
+		writeProblem(w, r, http.StatusConflict, err.Error(), "")
 	default:
 		log.Printf("user API operation failed: %v", err)
 		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.", "")
@@ -155,16 +155,16 @@ func decodeUserRequest(w http.ResponseWriter, r *http.Request) (apiModels.UserRe
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&request); err != nil {
-		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "A valid JSON object is required.")
+		writeValidationProblem(w, r, "#/body", "A valid JSON object is required.")
 		return apiModels.UserRequest{}, false
 	}
 	var extra any
 	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "The request must contain a single JSON object.")
+		writeValidationProblem(w, r, "#/body", "The request must contain a single JSON object.")
 		return apiModels.UserRequest{}, false
 	}
 	if len(request.Username) < 2 || len(request.Username) > 100 || !usernamePattern.MatchString(request.Username) {
-		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "username must be 2 to 100 lowercase letters or underscores, and start and end with a letter.")
+		writeValidationProblem(w, r, "#/username", "username must be 2 to 100 lowercase letters or underscores, and start and end with a letter")
 		return apiModels.UserRequest{}, false
 	}
 	return request, true
@@ -173,7 +173,7 @@ func decodeUserRequest(w http.ResponseWriter, r *http.Request) (apiModels.UserRe
 func parseUserID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "id must be a valid UUID.")
+		writeValidationProblem(w, r, "#/id", "id must be a valid UUID")
 		return uuid.Nil(), false
 	}
 	return id, true
@@ -265,20 +265,6 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(value); err != nil {
 		log.Printf("write JSON API response: %v", err)
-	}
-}
-
-func writeProblem(w http.ResponseWriter, r *http.Request, status int, title, detail string) {
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(apiModels.ProblemResponse{
-		Type:     "about:blank",
-		Title:    title,
-		Detail:   detail,
-		Status:   status,
-		Instance: r.URL.Path,
-	}); err != nil {
-		log.Printf("write API problem response: %v", err)
 	}
 }
 
