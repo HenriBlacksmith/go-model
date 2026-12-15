@@ -25,15 +25,17 @@ func (userRecord) TableName() string {
 }
 
 type UserRepository struct {
-	db *gorm.DB
+	db  *gorm.DB
+	dsn string
 }
 
-func NewUserRepository(db *gorm.DB) *UserRepository {
-	return &UserRepository{db: db}
+func NewUserRepository(db *gorm.DB, dsn string) *UserRepository {
+	return &UserRepository{db: db, dsn: dsn}
 }
 
 var _ ports.UserRepository = (*UserRepository)(nil)
 var _ ports.HealthChecker = (*UserRepository)(nil)
+var _ ports.UserEventSource = (*UserRepository)(nil)
 
 func (r *UserRepository) CheckHealth(ctx context.Context) error {
 	sqlDB, err := r.db.DB()
