@@ -13,10 +13,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 	"uuid"
 
-	"github.com/HenriBlacksmith/go-model/internal/core/models"
+	apiModels "github.com/HenriBlacksmith/go-model/internal/api/models"
+	coreModels "github.com/HenriBlacksmith/go-model/internal/core/models"
 	"github.com/HenriBlacksmith/go-model/internal/core/users"
 )
 
@@ -29,43 +29,16 @@ const (
 var usernamePattern = regexp.MustCompile(`^[a-z][a-z_]*[a-z]$`)
 
 type userService interface {
-	Create(ctx context.Context, username string) (models.User, error)
-	Get(ctx context.Context, id uuid.UUID) (models.User, error)
-	List(ctx context.Context, page, pageSize int) ([]models.User, int64, error)
-	Update(ctx context.Context, id uuid.UUID, username string) (models.User, error)
+	Create(ctx context.Context, username string) (coreModels.User, error)
+	Get(ctx context.Context, id uuid.UUID) (coreModels.User, error)
+	List(ctx context.Context, page, pageSize int) ([]coreModels.User, int64, error)
+	Update(ctx context.Context, id uuid.UUID, username string) (coreModels.User, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
 type userHandler struct {
 	users   userService
 	baseURL string
-}
-
-type userRequest struct {
-	Username string `json:"username"`
-}
-
-type userResponse struct {
-	UserID    uuid.UUID `json:"user_id"`
-	Username  string    `json:"username"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
-}
-
-type paginationLinks struct {
-	Self  string  `json:"self"`
-	First string  `json:"first"`
-	Last  string  `json:"last"`
-	Prev  *string `json:"prev"`
-	Next  *string `json:"next"`
-}
-
-type paginatedResponse struct {
-	PageSize int             `json:"page_size"`
-	Page     int             `json:"page"`
-	Total    int64           `json:"total"`
-	Data     []userResponse  `json:"data"`
-	Links    paginationLinks `json:"links"`
 }
 
 type problemResponse struct {
@@ -125,11 +98,11 @@ func (h userHandler) listUsers(w http.ResponseWriter, r *http.Request) {
 		h.writeServiceError(w, r, err)
 		return
 	}
-	data := make([]userResponse, len(users))
+	data := make([]apiModels.UserResponse, len(users))
 	for i, user := range users {
 		data[i] = toUserResponse(user)
 	}
-	response := paginatedResponse{
+	response := apiModels.PaginatedResponse[apiModels.UserResponse]{
 		PageSize: pageSize,
 		Page:     page,
 		Total:    total,
@@ -180,23 +153,23 @@ func (h userHandler) writeServiceError(w http.ResponseWriter, r *http.Request, e
 	}
 }
 
-func decodeUserRequest(w http.ResponseWriter, r *http.Request) (userRequest, bool) {
-	var request userRequest
+func decodeUserRequest(w http.ResponseWriter, r *http.Request) (apiModels.UserRequest, bool) {
+	var request apiModels.UserRequest
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&request); err != nil {
 		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "A valid JSON object is required.")
-		return userRequest{}, false
+		return apiModels.UserRequest{}, false
 	}
 	var extra any
 	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
 		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "The request must contain a single JSON object.")
-		return userRequest{}, false
+		return apiModels.UserRequest{}, false
 	}
 	if len(request.Username) < 2 || len(request.Username) > 100 || !usernamePattern.MatchString(request.Username) {
 		writeProblem(w, r, http.StatusBadRequest, "The request was invalid.", "username must be 2 to 100 lowercase letters or underscores, and start and end with a letter.")
-		return userRequest{}, false
+		return apiModels.UserRequest{}, false
 	}
 	return request, true
 }
@@ -225,7 +198,7 @@ func parsePositiveQuery(r *http.Request, key string, fallback int) (int, error) 
 	return parsed, nil
 }
 
-func (h userHandler) buildPaginationLinks(r *http.Request, page, pageSize int, total int64) paginationLinks {
+func (h userHandler) buildPaginationLinks(r *http.Request, page, pageSize int, total int64) apiModels.PaginationLinks {
 	lastPage := int64(1)
 	if total > 0 {
 		lastPage = (total-1)/int64(pageSize) + 1
@@ -241,7 +214,7 @@ func (h userHandler) buildPaginationLinks(r *http.Request, page, pageSize int, t
 	makeLink := func(page int64) string {
 		return fmt.Sprintf("%s/api/v1/users?page=%d&page_size=%d", baseURL, page, pageSize)
 	}
-	links := paginationLinks{
+	links := apiModels.PaginationLinks{
 		Self:  makeLink(int64(page)),
 		First: makeLink(1),
 		Last:  makeLink(lastPage),
@@ -313,8 +286,8 @@ func writeProblem(w http.ResponseWriter, r *http.Request, status int, title, det
 	}
 }
 
-func toUserResponse(user models.User) userResponse {
-	return userResponse{
+func toUserResponse(user coreModels.User) apiModels.UserResponse {
+	return apiModels.UserResponse{
 		UserID:    user.ID,
 		Username:  user.Name,
 		CreatedAt: user.CreatedAt,
