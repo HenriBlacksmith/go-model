@@ -73,10 +73,7 @@ func (r *memoryRepository) ListUsers(_ context.Context, page, pageSize int) ([]c
 	if start >= len(all) {
 		return []coreModels.User{}, total, nil
 	}
-	end := start + pageSize
-	if end > len(all) {
-		end = len(all)
-	}
+	end := min(start+pageSize, len(all))
 	return all[start:end], total, nil
 }
 
@@ -230,7 +227,7 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 		}
 	}
 
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		request := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(`{"username":"alice"}`))
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
