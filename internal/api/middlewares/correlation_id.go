@@ -24,5 +24,6 @@ func CorrelationID(next http.Handler) http.Handler {
 
 func CorrelationIDFromContext(ctx context.Context) string {
 	id, _ := ctx.Value(correlationIDContextKey{}).(string)
+
 	return id
 }

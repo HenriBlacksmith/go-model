@@ -20,6 +20,7 @@ func (r *UserRepository) SubscribeUserEvents(ctx context.Context) (<-chan models
 	}
 	if _, err := conn.Exec(ctx, "LISTEN "+userEventsChannel); err != nil {
 		_ = conn.Close(context.Background())
+
 		return nil, fmt.Errorf("listen for user events: %w", err)
 	}
 
@@ -38,12 +39,14 @@ func (r *UserRepository) SubscribeUserEvents(ctx context.Context) (<-chan models
 				if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 					slog.Error("wait for PostgreSQL user event", slog.String("error", err.Error()))
 				}
+
 				return
 			}
 
 			event, err := userEventFromPayload(notification.Payload)
 			if err != nil {
 				slog.Warn("dropping malformed PostgreSQL user event", slog.String("error", err.Error()))
+
 				continue
 			}
 			select {
@@ -53,6 +56,7 @@ func (r *UserRepository) SubscribeUserEvents(ctx context.Context) (<-chan models
 			}
 		}
 	}()
+
 	return events, nil
 }
 

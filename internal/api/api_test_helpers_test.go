@@ -1,6 +1,6 @@
 package api
 
-func newTestSettings(baseURL, releaseID string) Settings {
+func newTestSettings(baseURL, releaseID string) Settings { //nolint:unparam
 	return Settings{
 		BaseURL:           baseURL,
 		DefaultPageSize:   10,

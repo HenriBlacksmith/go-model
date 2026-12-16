@@ -24,16 +24,20 @@ func OpenPostgres(ctx context.Context, dsn string, poolSize, poolRecycle int) (*
 	sqlDB.SetConnMaxLifetime(time.Duration(poolRecycle) * time.Second)
 	if err := sqlDB.PingContext(ctx); err != nil {
 		_ = sqlDB.Close()
+
 		return nil, fmt.Errorf("ping postgres database: %w", err)
 	}
 	if err := db.WithContext(ctx).AutoMigrate(&userRecord{}); err != nil {
 		_ = sqlDB.Close()
+
 		return nil, fmt.Errorf("migrate database schema: %w", err)
 	}
 	if err := installUserEventsTrigger(db.WithContext(ctx)); err != nil {
 		_ = sqlDB.Close()
+
 		return nil, fmt.Errorf("install user event trigger: %w", err)
 	}
+
 	return db, nil
 }
 
@@ -55,6 +59,7 @@ func installUserEventsTrigger(db *gorm.DB) error {
 	`).Error; err != nil {
 		return err
 	}
+
 	return db.Exec(`
 		DO $$
 		BEGIN

@@ -54,6 +54,6 @@ func main() {
 
 	log.Printf("go-model listening on %s", settings.Server.Address)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+		log.Print(err)
 	}
 }

@@ -91,6 +91,7 @@ func Load() (Settings, error) {
 	if err := settings.validate(); err != nil {
 		return Settings{}, err
 	}
+
 	return settings, nil
 }
 
@@ -102,6 +103,7 @@ func LoadFile(path string) (Settings, error) {
 	if err := settings.validate(); err != nil {
 		return Settings{}, err
 	}
+
 	return settings, nil
 }
 
@@ -124,8 +126,10 @@ func readSettings(path string) (Settings, error) {
 		if err == nil {
 			return Settings{}, fmt.Errorf("decode configuration file %q: multiple YAML documents are not supported", path)
 		}
+
 		return Settings{}, fmt.Errorf("decode configuration file %q: %w", path, err)
 	}
+
 	return settings, nil
 }
 
@@ -172,6 +176,7 @@ func (s Settings) validate() error {
 	if s.Database.PoolRecycle < 1 {
 		return errors.New("database.pool_recycle must be positive")
 	}
+
 	return nil
 }
 
@@ -180,5 +185,6 @@ func validateHTTPURL(name, value string) error {
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 		return fmt.Errorf("%s must be an absolute HTTP or HTTPS URL", name)
 	}
+
 	return nil
 }

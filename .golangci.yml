@@ -8,4 +8,25 @@ formatters:
 linters:
   default: standard
   enable:
+    - canonicalheader
+    - copyloopvar
+    - exptostd
+    - gocritic
+    - govet
+    - iface
+    - mirror
     - modernize
+    - nlreturn
+    - nonamedreturns
+    - nosprintfhostport
+    - perfsprint
+    - prealloc
+    - predeclared
+    - reassign
+    - recvcheck
+    - sloglint
+    - sqlclosecheck
+    - staticcheck
+    - tagalign
+    - unconvert 
+    - unparam

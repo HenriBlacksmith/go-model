@@ -54,6 +54,7 @@ func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	user, err := h.users.Create(r.Context(), request.Username)
 	if err != nil {
 		h.writeServiceError(w, r, err)
+
 		return
 	}
 	writeJSON(w, http.StatusCreated, toUserResponse(user))
@@ -67,6 +68,7 @@ func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	user, err := h.users.Get(r.Context(), id)
 	if err != nil {
 		h.writeServiceError(w, r, err)
+
 		return
 	}
 	response := toUserResponse(user)
@@ -77,22 +79,26 @@ func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	page, err := parsePositiveQuery(r, "page", 0)
 	if err != nil {
 		writeValidationProblem(w, r, "#/page", err.Error())
+
 		return
 	}
 	pageSize, err := parsePositiveQuery(r, "page_size", h.defaultPageSize)
 	if err != nil || pageSize > maxPageSize {
 		writeValidationProblem(w, r, "#/page_size", fmt.Sprintf("page_size must be between 1 and %d", maxPageSize))
+
 		return
 	}
 	maxInt := int(^uint(0) >> 1)
 	if page == maxInt || page > maxInt/pageSize {
 		writeValidationProblem(w, r, "#/page", "page is too large")
+
 		return
 	}
 
 	users, total, err := h.users.List(r.Context(), page, pageSize)
 	if err != nil {
 		h.writeServiceError(w, r, err)
+
 		return
 	}
 	data := make([]apiModels.UserResponse, len(users))
@@ -121,6 +127,7 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	user, err := h.users.Update(r.Context(), id, request.Username)
 	if err != nil {
 		h.writeServiceError(w, r, err)
+
 		return
 	}
 	writeJSON(w, http.StatusOK, toUserResponse(user))
@@ -133,6 +140,7 @@ func (h *UsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.users.Delete(r.Context(), id); err != nil {
 		h.writeServiceError(w, r, err)
+
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -141,12 +149,12 @@ func (h *UsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 func (h *UsersHandler) writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, users.ErrUserNotFound):
-		writeProblem(w, r, http.StatusNotFound, err.Error(), "")
+		writeProblem(w, r, http.StatusNotFound, err.Error())
 	case errors.Is(err, users.ErrUsernameAlreadyInUse):
-		writeProblem(w, r, http.StatusConflict, err.Error(), "")
+		writeProblem(w, r, http.StatusConflict, err.Error())
 	default:
 		log.Printf("user API operation failed: %v", err)
-		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.", "")
+		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.")
 	}
 }
 
@@ -157,17 +165,21 @@ func decodeUserRequest(w http.ResponseWriter, r *http.Request) (apiModels.UserRe
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&request); err != nil {
 		writeValidationProblem(w, r, "#/body", "A valid JSON object is required.")
+
 		return apiModels.UserRequest{}, false
 	}
 	var extra any
 	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
 		writeValidationProblem(w, r, "#/body", "The request must contain a single JSON object.")
+
 		return apiModels.UserRequest{}, false
 	}
 	if err := request.Validate(); err != nil {
 		writeValidationErrors(w, r, err)
+
 		return apiModels.UserRequest{}, false
 	}
+
 	return request, true
 }
 
@@ -175,8 +187,10 @@ func parseUserID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
 		writeValidationProblem(w, r, "#/id", "id must be a valid UUID")
+
 		return uuid.Nil(), false
 	}
+
 	return id, true
 }
 
@@ -186,12 +200,14 @@ func parsePositiveQuery(r *http.Request, key string, fallback int) (int, error) 
 		if fallback > 0 {
 			return fallback, nil
 		}
+
 		return 0, fmt.Errorf("%s is required and must be a positive integer", key)
 	}
 	parsed, err := strconv.Atoi(value)
 	if err != nil || parsed <= 0 {
 		return 0, fmt.Errorf("%s must be a positive integer", key)
 	}
+
 	return parsed, nil
 }
 
@@ -224,6 +240,7 @@ func (h *UsersHandler) buildPaginationLinks(r *http.Request, page, pageSize int,
 		link := makeLink(int64(page + 1))
 		links.Next = &link
 	}
+
 	return links
 }
 
@@ -231,7 +248,8 @@ func writeConditionalJSON(w http.ResponseWriter, r *http.Request, status int, va
 	body, err := json.Marshal(value)
 	if err != nil {
 		log.Printf("encode API response: %v", err)
-		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.", "")
+		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.")
+
 		return
 	}
 	hash := sha256.Sum256(body)
@@ -239,6 +257,7 @@ func writeConditionalJSON(w http.ResponseWriter, r *http.Request, status int, va
 	w.Header().Set("ETag", tag)
 	if ifNoneMatchMatches(r.Header.Get("If-None-Match"), tag) {
 		w.WriteHeader(http.StatusNotModified)
+
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -258,6 +277,7 @@ func ifNoneMatchMatches(header, tag string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 

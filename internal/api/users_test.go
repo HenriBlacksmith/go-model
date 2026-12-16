@@ -33,6 +33,7 @@ func (r *memoryRepository) CheckHealth(context.Context) error {
 func (r *memoryRepository) SubscribeUserEvents(context.Context) (<-chan coreModels.UserEvent, error) {
 	events := make(chan coreModels.UserEvent)
 	close(events)
+
 	return events, nil
 }
 
@@ -47,6 +48,7 @@ func (r *memoryRepository) CreateUser(_ context.Context, user coreModels.User) (
 	now := time.Now().UTC()
 	user.CreatedAt, user.UpdatedAt = now, now
 	r.users[user.ID] = user
+
 	return user, nil
 }
 
@@ -57,6 +59,7 @@ func (r *memoryRepository) GetUser(_ context.Context, id uuid.UUID) (coreModels.
 	if !ok {
 		return coreModels.User{}, users.ErrUserNotFound
 	}
+
 	return user, nil
 }
 
@@ -74,6 +77,7 @@ func (r *memoryRepository) ListUsers(_ context.Context, page, pageSize int) ([]c
 		return []coreModels.User{}, total, nil
 	}
 	end := min(start+pageSize, len(all))
+
 	return all[start:end], total, nil
 }
 
@@ -92,6 +96,7 @@ func (r *memoryRepository) UpdateUser(_ context.Context, id uuid.UUID, name stri
 	user.Name = name
 	user.UpdatedAt = time.Now().UTC()
 	r.users[id] = user
+
 	return user, nil
 }
 
@@ -102,6 +107,7 @@ func (r *memoryRepository) DeleteUser(_ context.Context, id uuid.UUID) error {
 		return users.ErrUserNotFound
 	}
 	delete(r.users, id)
+
 	return nil
 }
 
@@ -217,6 +223,7 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 		var problem apiModels.ProblemResponse
 		if err := json.NewDecoder(response.Body).Decode(&problem); err != nil {
 			t.Errorf("decode problem response: %v", err)
+
 			continue
 		}
 		if problem.Type != "about:blank" ||

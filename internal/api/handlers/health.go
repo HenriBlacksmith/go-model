@@ -27,6 +27,7 @@ func (h *HealthHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if checkType != "liveness" && checkType != "readiness" {
 		writeValidationProblem(w, r, "#/check_type", "check_type must be either liveness or readiness.")
+
 		return
 	}
 
