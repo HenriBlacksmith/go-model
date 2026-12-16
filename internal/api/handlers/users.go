@@ -10,7 +10,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"uuid"
@@ -24,8 +23,6 @@ const (
 	maxPageSize    = 100
 	maxRequestSize = 1 << 20
 )
-
-var usernamePattern = regexp.MustCompile(`^[a-z][a-z_]*[a-z]$`)
 
 type UsersService interface {
 	Create(ctx context.Context, username string) (coreModels.User, error)
@@ -167,8 +164,8 @@ func decodeUserRequest(w http.ResponseWriter, r *http.Request) (apiModels.UserRe
 		writeValidationProblem(w, r, "#/body", "The request must contain a single JSON object.")
 		return apiModels.UserRequest{}, false
 	}
-	if len(request.Username) < 2 || len(request.Username) > 100 || !usernamePattern.MatchString(request.Username) {
-		writeValidationProblem(w, r, "#/username", "username must be 2 to 100 lowercase letters or underscores, and start and end with a letter")
+	if err := request.Validate(); err != nil {
+		writeValidationErrors(w, r, err)
 		return apiModels.UserRequest{}, false
 	}
 	return request, true
