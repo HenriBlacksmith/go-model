@@ -45,5 +45,6 @@ func New(repository ports.UserRepository, healthChecker ports.HealthChecker, eve
 		next = middlewares.AuditLogging(mux, slog.Default(), settings.AuditExcludePaths...)
 	}
 	errorHandled := middlewares.ErrorHandling(next, slog.Default())
+
 	return middlewares.CorrelationID(errorHandled)
 }

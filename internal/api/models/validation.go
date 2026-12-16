@@ -19,5 +19,6 @@ func (e FieldErrors) Error() string {
 	for i, field := range e {
 		details[i] = field.Pointer + ": " + field.Detail
 	}
+
 	return strings.Join(details, "; ")
 }

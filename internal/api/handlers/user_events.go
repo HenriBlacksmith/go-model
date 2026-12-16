@@ -21,14 +21,16 @@ func NewUserEventsHandler(source ports.UserEventSource) *UserEventsHandler {
 func (h *UserEventsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.", "")
+		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.")
+
 		return
 	}
 
 	events, err := h.source.SubscribeUserEvents(r.Context())
 	if err != nil {
 		log.Printf("subscribe to user events: %v", err)
-		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.", "")
+		writeProblem(w, r, http.StatusInternalServerError, "An unexpected error occurred.")
+
 		return
 	}
 
@@ -51,12 +53,14 @@ func (h *UserEventsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			eventType := string(event.Type)
 			if _, err := fmt.Fprintf(w, "id: %s\nevent: %s\ndata: %s\n\n", uuid.New(), eventType, eventType); err != nil {
 				log.Printf("write user event: %v", err)
+
 				return
 			}
 			flusher.Flush()
 		case <-heartbeat.C:
 			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
 				log.Printf("write user event heartbeat: %v", err)
+
 				return
 			}
 			flusher.Flush()

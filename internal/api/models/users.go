@@ -27,6 +27,7 @@ func (r UserRequest) Validate() error {
 			},
 		}
 	}
+
 	return nil
 }
 

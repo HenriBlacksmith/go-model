@@ -47,6 +47,7 @@ func (r *UserRepository) CheckHealth(ctx context.Context) error {
 	if err := sqlDB.PingContext(ctx); err != nil {
 		return fmt.Errorf("ping database: %w", err)
 	}
+
 	return nil
 }
 
@@ -55,6 +56,7 @@ func (r *UserRepository) CreateUser(ctx context.Context, user models.User) (mode
 	if err := r.db.WithContext(ctx).Create(&record).Error; err != nil {
 		return models.User{}, translateError(err)
 	}
+
 	return toCoreUser(record)
 }
 
@@ -63,6 +65,7 @@ func (r *UserRepository) GetUser(ctx context.Context, id uuid.UUID) (models.User
 	if err := r.db.WithContext(ctx).First(&record, "id = ?", id.String()).Error; err != nil {
 		return models.User{}, translateError(err)
 	}
+
 	return toCoreUser(record)
 }
 
@@ -85,6 +88,7 @@ func (r *UserRepository) ListUsers(ctx context.Context, page, pageSize int) ([]m
 		}
 		result[i] = user
 	}
+
 	return result, total, nil
 }
 
@@ -100,6 +104,7 @@ func (r *UserRepository) UpdateUser(ctx context.Context, id uuid.UUID, name stri
 	if err := r.db.WithContext(ctx).First(&record, "id = ?", id.String()).Error; err != nil {
 		return models.User{}, translateError(err)
 	}
+
 	return toCoreUser(record)
 }
 
@@ -111,6 +116,7 @@ func (r *UserRepository) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	if result.RowsAffected == 0 {
 		return users.ErrUserNotFound
 	}
+
 	return nil
 }
 
@@ -119,6 +125,7 @@ func toCoreUser(record userRecord) (models.User, error) {
 	if err != nil {
 		return models.User{}, fmt.Errorf("parse stored user UUID: %w", err)
 	}
+
 	return models.User{
 		ID:        id,
 		Name:      record.Name,

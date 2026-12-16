@@ -34,6 +34,7 @@ func writeConfig(t *testing.T, content string) string {
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatalf("write config file: %v", err)
 	}
+
 	return path
 }
 

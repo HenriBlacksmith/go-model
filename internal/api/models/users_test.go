@@ -31,6 +31,7 @@ func TestUserRequestValidate(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Validate() = %v, want nil", err)
 				}
+
 				return
 			}
 			var fieldErrors FieldErrors

@@ -10,18 +10,18 @@ import (
 )
 
 func NotFoundHandler(w http.ResponseWriter, r *http.Request) {
-	writeProblem(w, r, http.StatusNotFound, "Not Found", "")
+	writeProblem(w, r, http.StatusNotFound, "Not Found")
 }
 
 func MethodNotAllowedHandler(allowedMethods string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", allowedMethods)
-		writeProblem(w, r, http.StatusMethodNotAllowed, "Method Not Allowed", "")
+		writeProblem(w, r, http.StatusMethodNotAllowed, "Method Not Allowed")
 	}
 }
 
 func writeValidationProblem(w http.ResponseWriter, r *http.Request, pointer, detail string) {
-	writeProblemResponse(w, r, models.ProblemResponse{
+	writeProblemResponse(w, models.ProblemResponse{
 		Type:     "about:blank",
 		Title:    "The request was invalid.",
 		Status:   http.StatusBadRequest,
@@ -38,29 +38,30 @@ func writeValidationProblem(w http.ResponseWriter, r *http.Request, pointer, det
 func writeValidationErrors(w http.ResponseWriter, r *http.Request, err error) {
 	var fieldErrors models.FieldErrors
 	if errors.As(err, &fieldErrors) && len(fieldErrors) > 0 {
-		writeProblemResponse(w, r, models.ProblemResponse{
+		writeProblemResponse(w, models.ProblemResponse{
 			Type:     "about:blank",
 			Title:    "The request was invalid.",
 			Status:   http.StatusBadRequest,
 			Instance: r.URL.Path,
 			Errors:   fieldErrors,
 		})
+
 		return
 	}
 	writeValidationProblem(w, r, "#/body", "A valid JSON object is required.")
 }
 
-func writeProblem(w http.ResponseWriter, r *http.Request, status int, title, detail string) {
-	writeProblemResponse(w, r, models.ProblemResponse{
+func writeProblem(w http.ResponseWriter, r *http.Request, status int, title string) {
+	writeProblemResponse(w, models.ProblemResponse{
 		Type:     "about:blank",
 		Title:    title,
-		Detail:   detail,
+		Detail:   "",
 		Status:   status,
 		Instance: r.URL.Path,
 	})
 }
 
-func writeProblemResponse(w http.ResponseWriter, r *http.Request, response models.ProblemResponse) {
+func writeProblemResponse(w http.ResponseWriter, response models.ProblemResponse) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(response.Status)
 	if err := json.NewEncoder(w).Encode(response); err != nil {

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -31,6 +32,7 @@ func AuditLogging(next http.Handler, logger *slog.Logger, excludedPaths ...strin
 		for _, path := range excludedPaths {
 			if strings.HasPrefix(r.URL.Path, path) {
 				next.ServeHTTP(w, r)
+
 				return
 			}
 		}
@@ -72,6 +74,7 @@ func NewAuditLogger(output io.Writer) *slog.Logger {
 			case slog.MessageKey:
 				attr.Key = "message"
 			}
+
 			return attr
 		},
 	}))
@@ -90,6 +93,7 @@ func (w *responseRecorder) Write(body []byte) (int, error) {
 	if !w.wroteHeader {
 		w.WriteHeader(http.StatusOK)
 	}
+
 	return w.ResponseWriter.Write(body)
 }
 
@@ -109,8 +113,9 @@ func (w *responseRecorder) Unwrap() http.ResponseWriter {
 func (w *responseRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	hijacker, ok := w.ResponseWriter.(http.Hijacker)
 	if !ok {
-		return nil, nil, fmt.Errorf("response writer does not support hijacking")
+		return nil, nil, errors.New("response writer does not support hijacking")
 	}
+
 	return hijacker.Hijack()
 }
 
@@ -160,6 +165,7 @@ func outcome(status int) string {
 	if status >= http.StatusBadRequest {
 		return "failure"
 	}
+
 	return "success"
 }
 
@@ -179,6 +185,7 @@ func clientDetails(r *http.Request) (string, int, bool) {
 	if err != nil {
 		return address, 0, true
 	}
+
 	return address, port, true
 }
 
@@ -198,5 +205,6 @@ func subjectFromAuthorization(header string) string {
 	if err := json.Unmarshal(payload, &claims); err != nil {
 		return ""
 	}
+
 	return claims.Subject
 }
