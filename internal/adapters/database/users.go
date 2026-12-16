@@ -33,9 +33,11 @@ func NewUserRepository(db *gorm.DB, dsn string) *UserRepository {
 	return &UserRepository{db: db, dsn: dsn}
 }
 
-var _ ports.UserRepository = (*UserRepository)(nil)
-var _ ports.HealthChecker = (*UserRepository)(nil)
-var _ ports.UserEventSource = (*UserRepository)(nil)
+var (
+	_ ports.UserRepository  = (*UserRepository)(nil)
+	_ ports.HealthChecker   = (*UserRepository)(nil)
+	_ ports.UserEventSource = (*UserRepository)(nil)
+)
 
 func (r *UserRepository) CheckHealth(ctx context.Context) error {
 	sqlDB, err := r.db.DB()
