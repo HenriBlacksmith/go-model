@@ -1,4 +1,4 @@
-.PHONY: fmt lint test build run tools
+.PHONY: fmt lint test build run run-dependencies tools
 
 fmt:
 	gofmt -w .
@@ -12,7 +12,10 @@ test:
 build:
 	go build -o go-model ./cmd/go-model
 
-run:
+run-dependencies:
+	docker compose --file compose.yml up --detach
+
+run: run-dependencies
 	go run ./cmd/go-model
 
 tools:
