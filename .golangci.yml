@@ -1,4 +1,14 @@
 version: "2"
 
+formatters:
+  enable:
+    - gofmt
+    - gofumpt
+  settings:
+    gofumpt:
+      extra-rules: true
+
 linters:
   default: standard
+  enable:
+    - modernize

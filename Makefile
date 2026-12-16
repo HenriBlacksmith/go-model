@@ -1,7 +1,7 @@
 .PHONY: fmt lint test build run run-dependencies tools
 
 fmt:
-	gofmt -w .
+	go tool -modfile=tools/go.mod golangci-lint fmt
 
 lint:
 	go tool -modfile=tools/go.mod golangci-lint run
