@@ -15,23 +15,33 @@ type Settings struct {
 	BaseURL           string
 	DefaultPageSize   int
 	ReleaseID         string
+	AuthEnabled       bool
 	AuditEnabled      bool
 	AuditExcludePaths []string
 }
 
-// New returns the root HTTP handler with health, user, and user-event routes mounted.
-func New(repository ports.UserRepository, healthChecker ports.HealthChecker, eventSource ports.UserEventSource, settings Settings) http.Handler {
+// New returns the root HTTP handler with health, user, and user-event routes
+// mounted. When AuthEnabled is true and a token verifier is provided, user
+// routes are protected by bearer-token authentication with scope enforcement.
+func New(repository ports.UserRepository, healthChecker ports.HealthChecker, eventSource ports.UserEventSource, tokenVerifier ports.TokenVerifier, settings Settings) http.Handler {
 	mux := http.NewServeMux()
 	healthHandler := handlers.NewHealthHandler(healthChecker, settings.ReleaseID)
 	mux.Handle("GET /health", healthHandler)
 	mux.Handle("GET /api/v1/health", healthHandler)
 
 	userHandler := handlers.NewUsersHandler(users.NewService(repository), settings.BaseURL, settings.DefaultPageSize)
-	mux.HandleFunc("POST /api/v1/users", userHandler.CreateUser)
-	mux.HandleFunc("GET /api/v1/users", userHandler.ListUsers)
-	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetUser)
-	mux.HandleFunc("PUT /api/v1/users/{id}", userHandler.UpdateUser)
-	mux.HandleFunc("DELETE /api/v1/users/{id}", userHandler.DeleteUser)
+	registerUser := func(method, pattern string, scopes []string, handler http.HandlerFunc) {
+		var route http.Handler = handler
+		if settings.AuthEnabled && tokenVerifier != nil {
+			route = middlewares.RequireScopes(tokenVerifier, scopes...)(route)
+		}
+		mux.Handle(method+" "+pattern, route)
+	}
+	registerUser(http.MethodPost, "/api/v1/users", []string{"users:write"}, userHandler.CreateUser)
+	registerUser(http.MethodGet, "/api/v1/users", []string{"users:read"}, userHandler.ListUsers)
+	registerUser(http.MethodGet, "/api/v1/users/{id}", []string{"users:read"}, userHandler.GetUser)
+	registerUser(http.MethodPut, "/api/v1/users/{id}", []string{"users:write"}, userHandler.UpdateUser)
+	registerUser(http.MethodDelete, "/api/v1/users/{id}", []string{"users:write"}, userHandler.DeleteUser)
 	mux.Handle("GET /api/v1/user-events", handlers.NewUserEventsHandler(eventSource))
 	mux.HandleFunc("/api/v1/health", handlers.MethodNotAllowedHandler("GET, HEAD"))
 	mux.HandleFunc("/api/v1/users", handlers.MethodNotAllowedHandler("GET, HEAD, POST"))
