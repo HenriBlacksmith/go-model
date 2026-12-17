@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,3 +33,115 @@ jobs:
           cache: true
       - name: Run tests
         run: go test ./...
+
+  performance:
+    name: Performance (k6)
+    runs-on: ubuntu-latest
+    # Non-blocking: failures are reported but do not gate merges.
+    permissions:
+      pull-requests: write
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+
+      - name: Start PostgreSQL and Hydra
+        run: docker compose --file compose.yml up --detach --wait
+
+      - name: Build and start the API
+        run: |
+          go build -o go-model ./cmd/go-model
+          DATABASE_URL='postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable' \
+            ADDR=127.0.0.1:8000 \
+            nohup ./go-model > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8000/api/v1/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API did not become healthy" && exit 1
+
+      - name: Restore the performance baseline
+        uses: actions/cache/restore@v4
+        with:
+          path: tests/performance/results
+          key: k6-baseline-${{ github.sha }}
+          restore-keys: k6-baseline-
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run smoke test
+        run: |
+          mkdir -p tests/performance/results
+          k6 run \
+            --summary-export tests/performance/results/current-smoke.json \
+            tests/performance/smoke.js
+        env:
+          BASE_URL: http://127.0.0.1:8000
+
+      - name: Run load test
+        if: github.event_name != 'pull_request'
+        run: k6 run \
+            --summary-export tests/performance/results/current-load.json \
+            tests/performance/load.js
+        env:
+          BASE_URL: http://127.0.0.1:8000
+
+      - name: Compare with the baseline
+        if: hashFiles('tests/performance/results/smoke.json') != ''
+        run: |
+          python3 tests/performance/compare.py \
+            tests/performance/results/smoke.json \
+            tests/performance/results/current-smoke.json \
+            --output tests/performance/results/report.md
+          cat tests/performance/results/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report the comparison on the pull request
+        if: >-
+          github.event_name == 'pull_request' &&
+          hashFiles('tests/performance/results/report.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(
+              'tests/performance/results/report.md',
+              'utf8',
+            );
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: '## k6 performance comparison\n\n' + report,
+            });
+
+      - name: Promote current results to baseline
+        if: github.event_name != 'pull_request'
+        run: |
+          cp tests/performance/results/current-smoke.json \
+            tests/performance/results/smoke.json
+          if [ -f tests/performance/results/current-load.json ]; then
+            cp tests/performance/results/current-load.json \
+              tests/performance/results/load.json
+          fi
+
+      - name: Save the performance baseline
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: tests/performance/results
+          key: k6-baseline-${{ github.sha }}
+
+      - name: Upload API logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-logs
+          path: api.log
