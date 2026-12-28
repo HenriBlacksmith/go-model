@@ -9,10 +9,12 @@ import (
 	"os"
 	"time"
 
+	"github.com/HenriBlacksmith/go-model/internal/adapters/auth"
 	"github.com/HenriBlacksmith/go-model/internal/adapters/database"
 	"github.com/HenriBlacksmith/go-model/internal/api"
 	"github.com/HenriBlacksmith/go-model/internal/api/middlewares"
 	"github.com/HenriBlacksmith/go-model/internal/config"
+	"github.com/HenriBlacksmith/go-model/internal/core/ports"
 )
 
 func main() {
@@ -39,13 +41,24 @@ func main() {
 		}
 	}()
 
+	var tokenVerifier ports.TokenVerifier
+	if settings.Auth.Enabled {
+		tokenVerifier = auth.NewVerifier(auth.VerifierConfig{
+			Issuer:     settings.Auth.Issuer,
+			JWKSURL:    settings.Auth.JWKSURL,
+			ScopeClaim: settings.Auth.ScopeClaim,
+			Audience:   settings.Auth.Audience,
+		})
+	}
+
 	repository := database.NewUserRepository(db, settings.Database.URL)
 	srv := &http.Server{
 		Addr: settings.Server.Address,
-		Handler: api.New(repository, repository, repository, api.Settings{
+		Handler: api.New(repository, repository, repository, tokenVerifier, api.Settings{
 			BaseURL:           settings.API.BaseURL,
 			DefaultPageSize:   settings.API.DefaultPageSize,
 			ReleaseID:         settings.Server.ReleaseID,
+			AuthEnabled:       settings.Auth.Enabled,
 			AuditEnabled:      settings.Audit.Enabled,
 			AuditExcludePaths: settings.Audit.ExcludePaths,
 		}),

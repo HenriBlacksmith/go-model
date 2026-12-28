@@ -5,6 +5,7 @@ api:
   base_url: "http://localhost:8080"
   default_page_size: 10
 auth:
+  enabled: true
   issuer: "http://127.0.0.1:4444/"
   jwks_url: "http://127.0.0.1:4444/.well-known/jwks.json"
   scope_claim: "scp"

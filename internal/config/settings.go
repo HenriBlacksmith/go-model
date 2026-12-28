@@ -33,6 +33,7 @@ type APISettings struct {
 }
 
 type AuthSettings struct {
+	Enabled    bool   `yaml:"enabled"`
 	Issuer     string `yaml:"issuer"`
 	JWKSURL    string `yaml:"jwks_url"`
 	ScopeClaim string `yaml:"scope_claim"`
@@ -61,6 +62,7 @@ func DefaultSettings() Settings {
 			DefaultPageSize: 10,
 		},
 		Auth: AuthSettings{
+			Enabled:    true,
 			Issuer:     "http://127.0.0.1:4444/",
 			JWKSURL:    "http://127.0.0.1:4444/.well-known/jwks.json",
 			ScopeClaim: "scp",

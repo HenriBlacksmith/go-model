@@ -113,7 +113,7 @@ func (r *memoryRepository) DeleteUser(_ context.Context, id uuid.UUID) error {
 
 func TestUserRoutes(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
+	handler := New(repository, repository, repository, nil, newTestSettings("http://example.test", "0.0.1"))
 
 	create := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(`{"username":"alice"}`))
 	createResponse := httptest.NewRecorder()
@@ -192,7 +192,7 @@ func TestUserListUsesConfiguredDefaultPageSize(t *testing.T) {
 	repository := newMemoryRepository()
 	settings := newTestSettings("http://example.test", "0.0.1")
 	settings.DefaultPageSize = 3
-	handler := New(repository, repository, repository, settings)
+	handler := New(repository, repository, repository, nil, settings)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/users?page=1", nil))
 
@@ -207,7 +207,7 @@ func TestUserListUsesConfiguredDefaultPageSize(t *testing.T) {
 
 func TestUserRequestValidationAndConflict(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
+	handler := New(repository, repository, repository, nil, newTestSettings("http://example.test", "0.0.1"))
 
 	for _, body := range []string{
 		`{"username":"AlicE"}`,
@@ -257,7 +257,7 @@ func TestUserRequestValidationAndConflict(t *testing.T) {
 
 func TestUnknownRouteAndMethodUseProblemResponses(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
+	handler := New(repository, repository, repository, nil, newTestSettings("http://example.test", "0.0.1"))
 
 	for _, testCase := range []struct {
 		method, path, title string
@@ -284,7 +284,7 @@ func TestUnknownRouteAndMethodUseProblemResponses(t *testing.T) {
 
 func TestUserEventsRoute(t *testing.T) {
 	repository := newMemoryRepository()
-	handler := New(repository, repository, repository, newTestSettings("http://example.test", "0.0.1"))
+	handler := New(repository, repository, repository, nil, newTestSettings("http://example.test", "0.0.1"))
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/user-events", nil))
 
