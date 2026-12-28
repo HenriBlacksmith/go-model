@@ -110,6 +110,7 @@ func (v *Verifier) signingKey(ctx context.Context, kid string) (*rsa.PublicKey, 
 		if cached {
 			return key, nil
 		}
+
 		return nil, fmt.Errorf("fetch signing keys: %w", err)
 	}
 
@@ -119,6 +120,7 @@ func (v *Verifier) signingKey(ctx context.Context, kid string) (*rsa.PublicKey, 
 	if !cached {
 		return nil, fmt.Errorf("no signing key %q", kid)
 	}
+
 	return key, nil
 }
 
@@ -131,7 +133,9 @@ func (v *Verifier) refreshKeys(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer response.Body.Close()
+	defer func() {
+		_ = response.Body.Close()
+	}()
 	if response.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(response.Body, 512))
 		return fmt.Errorf("JWKS endpoint returned %d: %s", response.StatusCode, body)
@@ -164,7 +168,9 @@ func (v *Verifier) refreshKeys(ctx context.Context) error {
 	v.mu.Lock()
 	v.keys = keys
 	v.fetchedAt = time.Now()
+
 	v.mu.Unlock()
+
 	return nil
 }
 
