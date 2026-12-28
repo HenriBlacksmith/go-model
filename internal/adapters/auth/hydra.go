@@ -135,7 +135,8 @@ func (v *Verifier) refreshKeys(ctx context.Context) error {
 	}
 	defer func() {
 		_ = response.Body.Close()
-	}()
+}()
+
 	if response.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(response.Body, 512))
 		return fmt.Errorf("JWKS endpoint returned %d: %s", response.StatusCode, body)
@@ -187,6 +188,7 @@ func (v *Verifier) principalFromClaims(claims map[string]any) (ports.Principal, 
 		return ports.Principal{}, fmt.Errorf("%w: unexpected token audience", ErrInvalidToken)
 	}
 	subject, _ := claims["sub"].(string)
+
 	return ports.Principal{
 		Subject: subject,
 		Scopes:  grantedScopes(claims[v.config.ScopeClaim]),
@@ -222,6 +224,7 @@ func grantedScopes(claim any) []string {
 		}
 		return scopes
 	}
+
 	return nil
 }
 
