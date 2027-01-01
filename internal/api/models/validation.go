@@ -1,6 +1,7 @@
 package models
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -34,7 +35,7 @@ func validateStruct(value any) error {
 	model := reflect.ValueOf(value)
 	if model.Kind() == reflect.Pointer {
 		if model.IsNil() {
-			return fmt.Errorf("cannot validate a nil model")
+			return errors.New("cannot validate a nil model")
 		}
 		model = model.Elem()
 	}
@@ -54,7 +55,7 @@ func validateStruct(value any) error {
 			continue
 		}
 
-		jsonName := strings.Split(fieldType.Tag.Get("json"), ",")[0]
+		jsonName, _, _ := strings.Cut(fieldType.Tag.Get("json"), ",")
 		if jsonName == "-" {
 			continue
 		}
@@ -84,12 +85,12 @@ func validateStruct(value any) error {
 }
 
 func validateField(value reflect.Value, rules string) (string, error) {
-	for _, rule := range strings.Split(rules, ",") {
+	for rule := range strings.SplitSeq(rules, ",") {
 		name, parameter, hasParameter := strings.Cut(strings.TrimSpace(rule), "=")
 		switch name {
 		case "required":
 			if hasParameter {
-				return "", fmt.Errorf("required does not accept a parameter")
+				return "", errors.New("required does not accept a parameter")
 			}
 			if value.IsZero() {
 				return "is required", nil
@@ -110,7 +111,7 @@ func validateField(value reflect.Value, rules string) (string, error) {
 			}
 		case "pattern":
 			if !hasParameter || value.Kind() != reflect.String {
-				return "", fmt.Errorf("pattern requires a string field and a regular expression")
+				return "", errors.New("pattern requires a string field and a regular expression")
 			}
 			pattern, err := regexp.Compile(parameter)
 			if err != nil {
@@ -129,5 +130,6 @@ func validateField(value reflect.Value, rules string) (string, error) {
 
 func escapeJSONPointer(value string) string {
 	value = strings.ReplaceAll(value, "~", "~0")
+
 	return strings.ReplaceAll(value, "/", "~1")
 }

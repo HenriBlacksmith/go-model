@@ -7,7 +7,7 @@ import (
 
 func TestValidateStruct(t *testing.T) {
 	type request struct {
-		Name string `json:"name" validate:"required,min=2,max=5"`
+		Name string `json:"name"  validate:"required,min=2,max=5"`
 		Code string `json:"a/b~c" validate:"pattern=^[A-Z]+$"`
 	}
 
