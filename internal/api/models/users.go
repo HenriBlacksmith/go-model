@@ -7,19 +7,17 @@ import (
 )
 
 type UserRequest struct {
-	Username string `json:"username"`
+	Username string `json:"username" validate:"required,min=2,max=100" validate_error:"username must be 2 to 100 lowercase letters or underscores, and start and end with a letter"`
 }
-
-const (
-	minUsernameLength = 2
-	maxUsernameLength = 100
-)
 
 var usernamePattern = regexp.MustCompile(`^[a-z][a-z_]*[a-z]$`)
 
 // Validate checks the username constraints. It implements Validator.
 func (r UserRequest) Validate() error {
-	if len(r.Username) < minUsernameLength || len(r.Username) > maxUsernameLength || !usernamePattern.MatchString(r.Username) {
+	if err := validateStruct(r); err != nil {
+		return err
+	}
+	if !usernamePattern.MatchString(r.Username) {
 		return FieldErrors{
 			{
 				Pointer: "#/username",
